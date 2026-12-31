@@ -1,9 +1,9 @@
-use syncrag_core::chunker::Chunk;
-use syncrag_core::store::atomic::{
+use _core::chunker::Chunk;
+use _core::store::atomic::{
     apply_file_sync, get_chunks_without_embedding, get_indexed_file, list_indexed_files,
     prune_orphan_chunks, remove_file, set_chunk_embedding, FileSyncPlan,
 };
-use syncrag_core::store::IndexStore;
+use _core::store::IndexStore;
 use tempfile::tempdir;
 
 fn plan(path: &str, hash: &str, chunk_hash: &str) -> FileSyncPlan {

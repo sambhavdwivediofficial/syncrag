@@ -1,4 +1,4 @@
-use syncrag_core::chunker::{chunk_content, ChunkerConfig};
+use _core::chunker::{chunk_content, ChunkerConfig};
 
 fn sample_data(size: usize) -> Vec<u8> {
     (0..size).map(|i| (i % 191) as u8).collect()

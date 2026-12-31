@@ -1,5 +1,5 @@
-use syncrag_core::diff::{diff_chunks, diff_files, ChunkDiffKind, FileChangeKind, IndexedFileRecord};
-use syncrag_core::walker::FileEntry;
+use _core::diff::{diff_chunks, diff_files, ChunkDiffKind, FileChangeKind, IndexedFileRecord};
+use _core::walker::FileEntry;
 
 fn file(path: &str, size: u64, modified: u128) -> FileEntry {
     FileEntry {
