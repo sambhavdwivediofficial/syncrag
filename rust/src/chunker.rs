@@ -100,10 +100,10 @@ mod tests {
 
     #[test]
     fn edit_leaves_chunks_before_it_untouched_and_some_after_it_unaffected() {
-        let mut data = sample_data(200_000);
+        let mut data = sample_data(4_000_000);
         let original = chunk_content(&data, ChunkerConfig::default());
 
-        let edit_point = 100_000;
+        let edit_point = 2_000_000;
         data.insert(edit_point, 0xFF);
         let edited = chunk_content(&data, ChunkerConfig::default());
 
@@ -111,6 +111,11 @@ mod tests {
             .iter()
             .take_while(|c| (c.offset + c.length as u64) <= edit_point as u64)
             .collect();
+
+        assert!(
+            !chunks_before_edit.is_empty(),
+            "expected at least one chunk entirely before the edit point"
+        );
 
         for original_chunk in &chunks_before_edit {
             let matched = edited
@@ -121,11 +126,6 @@ mod tests {
                 "chunk entirely before the edit point must be unaffected by the edit"
             );
         }
-
-        assert!(
-            !chunks_before_edit.is_empty(),
-            "expected at least one chunk entirely before the edit point"
-        );
 
         let original_hashes: std::collections::HashSet<_> =
             original.iter().map(|c| c.content_hash.clone()).collect();
