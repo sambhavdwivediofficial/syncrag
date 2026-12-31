@@ -38,7 +38,7 @@ fn chunk_boundaries_are_contiguous_and_complete() {
 }
 
 #[test]
-fn appending_data_only_adds_a_trailing_chunk() {
+fn appending_data_only_affects_the_final_chunk() {
     let base = sample_data(400_000);
     let mut extended = base.clone();
     extended.extend(sample_data(50_000));
@@ -46,14 +46,26 @@ fn appending_data_only_adds_a_trailing_chunk() {
     let base_chunks = chunk_content(&base, ChunkerConfig::default());
     let extended_chunks = chunk_content(&extended, ChunkerConfig::default());
 
-    let base_hashes: Vec<_> = base_chunks.iter().map(|c| c.content_hash.clone()).collect();
-    let extended_prefix_hashes: Vec<_> = extended_chunks
+    assert!(
+        extended_chunks.len() >= base_chunks.len(),
+        "appending data should never reduce the number of chunks"
+    );
+
+    let base_prefix_len = base_chunks.len() - 1;
+
+    let base_prefix_hashes: Vec<_> = base_chunks[..base_prefix_len]
         .iter()
-        .take(base_hashes.len())
+        .map(|c| c.content_hash.clone())
+        .collect();
+    let extended_prefix_hashes: Vec<_> = extended_chunks[..base_prefix_len]
+        .iter()
         .map(|c| c.content_hash.clone())
         .collect();
 
-    assert_eq!(base_hashes, extended_prefix_hashes);
+    assert_eq!(
+        base_prefix_hashes, extended_prefix_hashes,
+        "every chunk before the original file's final chunk must be unaffected by appended data"
+    );
 }
 
 #[test]
