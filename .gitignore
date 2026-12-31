@@ -18,7 +18,6 @@ var/
 wheels/
 *.egg-info/
 .installed.cfg
-.github/
 *.egg
 .venv/
 venv/
@@ -40,6 +39,8 @@ Cargo.lock.bak
 *.syncrag.db
 *.syncrag.db-wal
 *.syncrag.db-shm
+
+benchmarks/results/*.json
 
 .vscode/
 .idea/

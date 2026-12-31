@@ -126,6 +126,24 @@ fn chunk_file(
 }
 
 #[pyfunction]
+#[pyo3(signature = (data, min_size=None, avg_size=None, max_size=None))]
+fn chunk_bytes(
+    data: &Bound<'_, PyBytes>,
+    min_size: Option<u32>,
+    avg_size: Option<u32>,
+    max_size: Option<u32>,
+) -> PyResult<Vec<PyChunk>> {
+    let config = ChunkerConfig {
+        min_size: min_size.unwrap_or(chunker::DEFAULT_MIN_CHUNK_SIZE),
+        avg_size: avg_size.unwrap_or(chunker::DEFAULT_AVG_CHUNK_SIZE),
+        max_size: max_size.unwrap_or(chunker::DEFAULT_MAX_CHUNK_SIZE),
+    };
+
+    let chunks = chunk_content(data.as_bytes(), config);
+    Ok(chunks.into_iter().map(PyChunk::from).collect())
+}
+
+#[pyfunction]
 fn apply_sync(
     root: String,
     relative_path: String,
@@ -221,6 +239,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
 
     m.add_function(wrap_pyfunction!(scan_changes, m)?)?;
     m.add_function(wrap_pyfunction!(chunk_file, m)?)?;
+    m.add_function(wrap_pyfunction!(chunk_bytes, m)?)?;
     m.add_function(wrap_pyfunction!(apply_sync, m)?)?;
     m.add_function(wrap_pyfunction!(remove_from_index, m)?)?;
     m.add_function(wrap_pyfunction!(prune_orphans, m)?)?;

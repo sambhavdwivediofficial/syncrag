@@ -28,6 +28,12 @@ def chunk_file(
     avg_size: int | None = None,
     max_size: int | None = None,
 ) -> list[Chunk]: ...
+def chunk_bytes(
+    data: bytes,
+    min_size: int | None = None,
+    avg_size: int | None = None,
+    max_size: int | None = None,
+) -> list[Chunk]: ...
 def apply_sync(
     root: str,
     relative_path: str,
