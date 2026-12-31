@@ -25,10 +25,24 @@ class MockEmbeddingProvider(BaseEmbeddingProvider):
 
         vectors = np.zeros((len(texts), self.dimension), dtype=np.float32)
         for row, text in enumerate(texts):
-            digest = hash(text)
-            rng = np.random.default_rng(abs(digest) % (2**32))
-            vectors[row] = rng.standard_normal(self.dimension).astype(np.float32)
+            vectors[row] = self._vector_for_text(text)
         return vectors
+
+    def _vector_for_text(self, text: str) -> np.ndarray:
+        vector = np.zeros(self.dimension, dtype=np.float32)
+        words = text.lower().split()
+        if not words:
+            return vector
+
+        for word in words:
+            digest = hash(word)
+            rng = np.random.default_rng(abs(digest) % (2**32))
+            vector += rng.standard_normal(self.dimension).astype(np.float32)
+
+        norm = np.linalg.norm(vector)
+        if norm > 0:
+            vector /= norm
+        return vector
 
 
 @pytest.fixture
