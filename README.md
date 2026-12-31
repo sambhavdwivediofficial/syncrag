@@ -1,4 +1,4 @@
-<p align="center">
+<p>
   <img src="docs/assets/image.png" alt="syncrag" width="420">
 </p>
 

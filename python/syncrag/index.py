@@ -141,7 +141,14 @@ class Index:
                     pending_chunks.append((change.relative_path, chunk))
 
             embedded_count, reused_count = self._embed_pending_chunks(pending_chunks)
+
+            hashes_before_prune = self._all_chunk_hashes()
             pruned = _core.prune_orphans(str(self.root))
+            if pruned:
+                hashes_after_prune = self._all_chunk_hashes()
+                orphaned_hashes = hashes_before_prune - hashes_after_prune
+                for content_hash in orphaned_hashes:
+                    self._vector_store.delete(content_hash)
 
             duration = time.monotonic() - start_time
             return SyncStats(
@@ -153,6 +160,15 @@ class Index:
                 orphans_pruned=pruned,
                 duration_seconds=duration,
             )
+
+    def _all_chunk_hashes(self) -> set[str]:
+        db_path = self.root / INDEX_DIRNAME / "index.db"
+        conn = sqlite3.connect(str(db_path))
+        try:
+            rows = conn.execute("SELECT content_hash FROM chunks").fetchall()
+        finally:
+            conn.close()
+        return {row[0] for row in rows}
 
     def _embed_pending_chunks(
         self, pending_chunks: list[tuple[str, "_core.Chunk"]]
