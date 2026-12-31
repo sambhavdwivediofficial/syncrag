@@ -1,0 +1,73 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "syncrag"
+version = "1.0.0"
+description = "Incremental RAG indexing: re-embed only what changed."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Sambhav Dwivedi" }
+]
+keywords = ["rag", "embeddings", "incremental-indexing", "vector-search", "retrieval"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Text Processing :: Indexing",
+]
+dependencies = [
+    "xxhash>=3.5",
+]
+
+[project.optional-dependencies]
+openai = ["openai>=1.50"]
+gemini = ["google-genai>=0.3"]
+ollama = ["ollama>=0.4"]
+sentence-transformers = ["sentence-transformers>=3.2"]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[project.urls]
+Homepage = "https://github.com/sambhavdwivediofficial/syncrag"
+Repository = "https://github.com/sambhavdwivediofficial/syncrag"
+Issues = "https://github.com/sambhavdwivediofficial/syncrag/issues"
+Changelog = "https://github.com/sambhavdwivediofficial/syncrag/blob/main/CHANGELOG.md"
+
+[project.scripts]
+syncrag = "syncrag.cli:main"
+
+[tool.maturin]
+manifest-path = "rust/Cargo.toml"
+python-source = "python"
+module-name = "syncrag._core"
+features = ["pyo3/extension-module"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+packages = ["syncrag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
