@@ -18,7 +18,7 @@ pub fn initialize(conn: &Connection) -> CoreResult<()> {
         CREATE TABLE IF NOT EXISTS files (
             relative_path     TEXT PRIMARY KEY,
             size              INTEGER NOT NULL,
-            modified_unix_ns  INTEGER NOT NULL,
+            modified_unix_ns  TEXT NOT NULL,
             content_hash      TEXT NOT NULL,
             last_synced_at    INTEGER NOT NULL
         );

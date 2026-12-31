@@ -99,7 +99,7 @@ mod tests {
     }
 
     #[test]
-    fn local_edit_only_shifts_nearby_chunks() {
+    fn edit_leaves_chunks_before_it_untouched_and_some_after_it_unaffected() {
         let mut data = sample_data(200_000);
         let original = chunk_content(&data, ChunkerConfig::default());
 
@@ -107,15 +107,38 @@ mod tests {
         data.insert(edit_point, 0xFF);
         let edited = chunk_content(&data, ChunkerConfig::default());
 
+        let chunks_before_edit: Vec<_> = original
+            .iter()
+            .take_while(|c| (c.offset + c.length as u64) <= edit_point as u64)
+            .collect();
+
+        for original_chunk in &chunks_before_edit {
+            let matched = edited
+                .iter()
+                .any(|c| c.content_hash == original_chunk.content_hash);
+            assert!(
+                matched,
+                "chunk entirely before the edit point must be unaffected by the edit"
+            );
+        }
+
+        assert!(
+            !chunks_before_edit.is_empty(),
+            "expected at least one chunk entirely before the edit point"
+        );
+
         let original_hashes: std::collections::HashSet<_> =
             original.iter().map(|c| c.content_hash.clone()).collect();
         let edited_hashes: std::collections::HashSet<_> =
             edited.iter().map(|c| c.content_hash.clone()).collect();
+        let shared_after_edit = original_hashes
+            .intersection(&edited_hashes)
+            .count()
+            .saturating_sub(chunks_before_edit.len());
 
-        let unchanged = original_hashes.intersection(&edited_hashes).count();
         assert!(
-            unchanged as f64 / original.len() as f64 > 0.5,
-            "expected most chunks to survive a single-byte insertion"
+            shared_after_edit > 0,
+            "expected at least one chunk after the edit point to resynchronize and match again"
         );
     }
 

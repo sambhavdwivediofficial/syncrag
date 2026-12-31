@@ -1,10 +1,8 @@
 <p align="center">
-  <img src="docs/assets/image.png" alt="syncrag" width="420">
+  <img src="docs/assets/image.png" alt="syncrag" width="380">
 </p>
 
-# Syncrag
-
-syncrag is an incremental indexing engine for retrieval-augmented
+Syncrag is an incremental indexing engine for retrieval-augmented
 generation (RAG). It watches a folder or codebase and keeps a vector
 index synchronized with the content on disk, re-embedding only the
 chunks that actually changed instead of rebuilding the entire index on
@@ -57,4 +55,4 @@ format may change between releases until a stable 1.x line is declared.
 
 ## License
 
-syncrag is licensed under the [`Apache License, Version 2.0`](LICENSE).
+syncrag is licensed under the [`Apache License`](LICENSE).
