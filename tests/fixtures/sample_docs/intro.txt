@@ -1,0 +1,3 @@
+syncrag indexes a folder incrementally. When a file changes, only the
+chunks touched by that change are re-embedded. Unrelated chunks keep
+their existing embeddings and are never recomputed.

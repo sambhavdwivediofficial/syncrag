@@ -1,0 +1,3 @@
+A chunk is identified by the hash of its own content, not by its
+position in the file. This is what lets an edit near the start of a
+large file leave every later chunk untouched.
