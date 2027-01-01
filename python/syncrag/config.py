@@ -13,6 +13,7 @@ DEFAULT_MAX_CHUNK_SIZE = 32768
 DEFAULT_TOP_K = 5
 DEFAULT_CONFIG_FILENAME = "config.json"
 INDEX_DIRNAME = ".syncrag"
+VALID_VECTOR_STORES = ("sqlite", "hnsw")
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,10 +50,15 @@ class SyncragConfig:
     embedding: EmbeddingConfig = field(default_factory=EmbeddingConfig)
     top_k: int = DEFAULT_TOP_K
     ignore_patterns: tuple[str, ...] = field(default_factory=tuple)
+    vector_store: str = "sqlite"
 
     def __post_init__(self) -> None:
         if self.top_k <= 0:
             raise ConfigurationError(f"top_k must be positive, got {self.top_k}")
+        if self.vector_store not in VALID_VECTOR_STORES:
+            raise ConfigurationError(
+                f"vector_store must be one of {VALID_VECTOR_STORES}, got '{self.vector_store}'"
+            )
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -66,6 +72,7 @@ class SyncragConfig:
             embedding=EmbeddingConfig(**embedding_data) if embedding_data else EmbeddingConfig(),
             top_k=data.get("top_k", DEFAULT_TOP_K),
             ignore_patterns=tuple(data.get("ignore_patterns", ())),
+            vector_store=data.get("vector_store", "sqlite"),
         )
 
     def save(self, root: Path) -> None:

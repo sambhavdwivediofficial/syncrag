@@ -14,20 +14,6 @@
   <a href="https://github.com/sambhavdwivediofficial/syncrag/releases"><img src="https://img.shields.io/github/v/release/sambhavdwivediofficial/syncrag" alt="Latest release"></a>
 </p>
 
-<p align="center">
-  <a href="#the-problem">The Problem</a> ·
-  <a href="#how-syncrag-works">How It Works</a> ·
-  <a href="#installation">Installation</a> ·
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#api-reference">API Reference</a> ·
-  <a href="#embedding-providers">Embedding Providers</a> ·
-  <a href="#vector-stores">Vector Stores</a> ·
-  <a href="#command-line-interface">CLI</a> ·
-  <a href="#benchmarks">Benchmarks</a> ·
-  <a href="#design-principles">Design Principles</a> ·
-  <a href="#architecture">Architecture</a>
-</p>
-
 ---
 
 Syncrag keeps a vector index synchronized with a folder or codebase on disk. Instead of re-chunking and re-embedding an entire corpus on every update, it walks the target directory, detects exactly which files changed since the last run, and re-processes only the content that actually moved. Unchanged chunks are recognized by content hash and reused as-is, even when surrounding content shifts.
@@ -171,4 +157,4 @@ syncrag is under active development. The public API and on-disk index format may
 
 ## License
 
-syncrag is licensed under the [`Apache License, Version 2.0`](LICENSE).
+syncrag is licensed under the [`Apache License`](LICENSE).
