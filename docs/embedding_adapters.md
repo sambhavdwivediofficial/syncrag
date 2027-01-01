@@ -49,6 +49,7 @@ A custom provider only needs to satisfy `BaseEmbeddingProvider`:
 ```python
 from syncrag.embeddings.base import BaseEmbeddingProvider
 
+
 class MyProvider(BaseEmbeddingProvider):
     name = "my-provider-v1"
     dimension = 768
