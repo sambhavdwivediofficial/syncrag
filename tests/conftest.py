@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import shutil
 from collections.abc import Sequence
 from pathlib import Path
@@ -12,44 +13,17 @@ FIXTURES_DIR = Path(__file__).parent / "fixtures" / "sample_docs"
 
 _COMMON_WORDS = frozenset(
     {
-        "a",
-        "an",
-        "the",
-        "is",
-        "are",
-        "was",
-        "were",
-        "be",
-        "been",
-        "being",
-        "and",
-        "or",
-        "but",
-        "if",
-        "so",
-        "to",
-        "of",
-        "in",
-        "on",
-        "at",
-        "by",
-        "for",
-        "with",
-        "as",
-        "from",
-        "that",
-        "this",
-        "it",
-        "its",
-        "their",
-        "they",
-        "only",
-        "not",
-        "no",
-        "never",
-        "own",
+        "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
+        "and", "or", "but", "if", "so", "to", "of", "in", "on", "at", "by",
+        "for", "with", "as", "from", "that", "this", "it", "its", "their",
+        "they", "only", "not", "no", "never", "own",
     }
 )
+
+
+def _stable_seed(word: str) -> int:
+    digest = hashlib.sha256(word.encode("utf-8")).digest()
+    return int.from_bytes(digest[:4], byteorder="big")
 
 
 class MockEmbeddingProvider(BaseEmbeddingProvider):
@@ -76,8 +50,7 @@ class MockEmbeddingProvider(BaseEmbeddingProvider):
 
         for word in words:
             weight = 0.05 if word in _COMMON_WORDS else 1.0
-            digest = hash(word)
-            rng = np.random.default_rng(abs(digest) % (2**32))
+            rng = np.random.default_rng(_stable_seed(word))
             vector += weight * rng.standard_normal(self.dimension).astype(np.float32)
 
         norm = np.linalg.norm(vector)
