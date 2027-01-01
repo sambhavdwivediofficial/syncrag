@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-syncrag is currently in active pre-1.0 development. Security fixes are
-applied to the latest released version on PyPI.
+Security fixes are applied to the latest released version on PyPI.
 
 | Version | Supported |
 | ------- | --------- |
-| 0.x.x   | Yes       |
+| 1.x.x   | Yes       |
+| < 1.0   | No        |
 
 ## Reporting a Vulnerability
 
