@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/sambhavdwivediofficial/syncrag/refs/heads/main/docs/assets/image.png" alt="syncrag" width="420">
+  <img src="https://raw.githubusercontent.com/sambhavdwivediofficial/syncrag/main/docs/assets/image.png" alt="syncrag" width="420">
 </p>
 
 Syncrag is an incremental indexing engine for retrieval-augmented
