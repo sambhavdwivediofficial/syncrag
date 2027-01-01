@@ -41,9 +41,7 @@ def test_status_subcommand_parses_path() -> None:
     assert args.path == "/some/path"
 
 
-def test_main_on_missing_index_prints_error_and_returns_nonzero(
-    tmp_path: Path, capsys
-) -> None:
+def test_main_on_missing_index_prints_error_and_returns_nonzero(tmp_path: Path, capsys) -> None:
     empty_dir = tmp_path / "no_index_here"
     empty_dir.mkdir()
 

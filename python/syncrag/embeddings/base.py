@@ -24,9 +24,7 @@ class BaseEmbeddingProvider(ABC):
     def embed(self, texts: Sequence[str]) -> np.ndarray:
         raise NotImplementedError
 
-    def embed_batched(
-        self, texts: Sequence[str], batch_size: int | None = None
-    ) -> np.ndarray:
+    def embed_batched(self, texts: Sequence[str], batch_size: int | None = None) -> np.ndarray:
         effective_batch_size = batch_size or self.default_batch_size
         if not texts:
             return np.empty((0, self.dimension), dtype=np.float32)

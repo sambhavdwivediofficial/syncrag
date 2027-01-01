@@ -48,9 +48,7 @@ def _insert_changelog_entry(new_version: str) -> None:
 
 def bump(new_version: str) -> None:
     if not _SEMVER_PATTERN.match(new_version):
-        raise ValueError(
-            f"version must be in MAJOR.MINOR.PATCH form, got '{new_version}'"
-        )
+        raise ValueError(f"version must be in MAJOR.MINOR.PATCH form, got '{new_version}'")
 
     current = _read_current_version()
     if current == new_version:

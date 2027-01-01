@@ -10,6 +10,47 @@ from syncrag.embeddings.base import BaseEmbeddingProvider
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures" / "sample_docs"
 
+_COMMON_WORDS = frozenset(
+    {
+        "a",
+        "an",
+        "the",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "being",
+        "and",
+        "or",
+        "but",
+        "if",
+        "so",
+        "to",
+        "of",
+        "in",
+        "on",
+        "at",
+        "by",
+        "for",
+        "with",
+        "as",
+        "from",
+        "that",
+        "this",
+        "it",
+        "its",
+        "their",
+        "they",
+        "only",
+        "not",
+        "no",
+        "never",
+        "own",
+    }
+)
+
 
 class MockEmbeddingProvider(BaseEmbeddingProvider):
     name = "mock-embedding-v1"
@@ -29,14 +70,15 @@ class MockEmbeddingProvider(BaseEmbeddingProvider):
 
     def _vector_for_text(self, text: str) -> np.ndarray:
         vector = np.zeros(self.dimension, dtype=np.float32)
-        words = text.lower().split()
+        words = [w for w in text.lower().split() if w.isalpha()]
         if not words:
             return vector
 
         for word in words:
+            weight = 0.05 if word in _COMMON_WORDS else 1.0
             digest = hash(word)
             rng = np.random.default_rng(abs(digest) % (2**32))
-            vector += rng.standard_normal(self.dimension).astype(np.float32)
+            vector += weight * rng.standard_normal(self.dimension).astype(np.float32)
 
         norm = np.linalg.norm(vector)
         if norm > 0:

@@ -81,9 +81,7 @@ class SyncragConfig:
         try:
             data = json.loads(config_path.read_text())
         except (json.JSONDecodeError, OSError) as exc:
-            raise ConfigurationError(
-                f"failed to read config at '{config_path}': {exc}"
-            ) from exc
+            raise ConfigurationError(f"failed to read config at '{config_path}': {exc}") from exc
         return cls.from_dict(data)
 
     @classmethod

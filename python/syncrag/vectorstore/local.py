@@ -34,8 +34,7 @@ class LocalSqliteVectorStore(BaseVectorStore):
         if flattened.shape[0] != self.dimension:
             raise VectorStoreError(
                 "local",
-                f"vector dimension mismatch: expected {self.dimension}, "
-                f"got {flattened.shape[0]}",
+                f"vector dimension mismatch: expected {self.dimension}, got {flattened.shape[0]}",
             )
         self._conn.execute(
             """
@@ -55,8 +54,7 @@ class LocalSqliteVectorStore(BaseVectorStore):
         if query.shape[0] != self.dimension:
             raise VectorStoreError(
                 "local",
-                f"query vector dimension mismatch: expected {self.dimension}, "
-                f"got {query.shape[0]}",
+                f"query vector dimension mismatch: expected {self.dimension}, got {query.shape[0]}",
             )
 
         cursor = self._conn.execute("SELECT content_hash, vector FROM vectors")

@@ -177,9 +177,7 @@ class Index:
             return (0, 0)
 
         needing_embedding = set(
-            _core.chunks_needing_embedding(
-                str(self.root), self._embedding_provider.name
-            )
+            _core.chunks_needing_embedding(str(self.root), self._embedding_provider.name)
         )
 
         to_embed: list[tuple[str, str]] = []
@@ -198,7 +196,7 @@ class Index:
         texts = [item[1] for item in to_embed]
         vectors = self._embedding_provider.embed_batched(texts)
 
-        for content_hash, vector in zip(hashes, vectors):
+        for content_hash, vector in zip(hashes, vectors, strict=True):
             encoded = self._embedding_provider.encode_for_storage(vector)
             _core.store_chunk_embedding(
                 str(self.root), content_hash, encoded, self._embedding_provider.name

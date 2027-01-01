@@ -39,7 +39,7 @@ def test_encode_decode_roundtrip_preserves_vector(mock_provider) -> None:
 def test_unknown_provider_name_raises_configuration_error() -> None:
     try:
         create_provider("not_a_real_provider")
-        assert False, "expected ConfigurationError"
+        raise AssertionError("expected ConfigurationError")
     except ConfigurationError:
         pass
 

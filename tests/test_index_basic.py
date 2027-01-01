@@ -10,7 +10,7 @@ def test_index_creation_requires_existing_directory(tmp_path: Path, mock_provide
     missing = tmp_path / "does_not_exist"
     try:
         Index(missing, embedding_provider=mock_provider)
-        assert False, "expected InvalidRootError"
+        raise AssertionError("expected InvalidRootError")
     except InvalidRootError:
         pass
 

@@ -72,9 +72,7 @@ class QdrantVectorStore(BaseVectorStore):
         except Exception as exc:
             raise VectorStoreError("qdrant", str(exc)) from exc
 
-        return [
-            (point.payload["content_hash"], float(point.score)) for point in results
-        ]
+        return [(point.payload["content_hash"], float(point.score)) for point in results]
 
 
 class PgVectorStore(BaseVectorStore):
