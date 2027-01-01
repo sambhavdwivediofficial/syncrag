@@ -77,7 +77,7 @@ class LocalSqliteVectorStore(BaseVectorStore):
     def close(self) -> None:
         self._conn.close()
 
-    def __enter__(self) -> "LocalSqliteVectorStore":
+    def __enter__(self) -> LocalSqliteVectorStore:
         return self
 
     def __exit__(self, *_exc_info: object) -> None:

@@ -6,7 +6,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
 from syncrag.embeddings.base import BaseEmbeddingProvider
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures" / "sample_docs"

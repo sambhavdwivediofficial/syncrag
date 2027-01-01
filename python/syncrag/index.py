@@ -171,7 +171,7 @@ class Index:
         return {row[0] for row in rows}
 
     def _embed_pending_chunks(
-        self, pending_chunks: list[tuple[str, "_core.Chunk"]]
+        self, pending_chunks: list[tuple[str, _core.Chunk]]
     ) -> tuple[int, int]:
         if not pending_chunks:
             return (0, 0)
@@ -207,7 +207,7 @@ class Index:
 
         return (len(to_embed), reused_count)
 
-    def _read_chunk_text(self, relative_path: str, chunk: "_core.Chunk") -> str:
+    def _read_chunk_text(self, relative_path: str, chunk: _core.Chunk) -> str:
         file_path = self.root / relative_path
         data = file_path.read_bytes()
         raw = data[chunk.offset : chunk.offset + chunk.length]
@@ -244,7 +244,7 @@ class Index:
     def close(self) -> None:
         self._vector_store.close()
 
-    def __enter__(self) -> "Index":
+    def __enter__(self) -> Index:
         return self
 
     def __exit__(self, *_exc_info: object) -> None:

@@ -1,10 +1,10 @@
 from enum import Enum
 
 class FileChangeKind(Enum):
-    Added: "FileChangeKind"
-    Modified: "FileChangeKind"
-    Deleted: "FileChangeKind"
-    Unchanged: "FileChangeKind"
+    Added: FileChangeKind
+    Modified: FileChangeKind
+    Deleted: FileChangeKind
+    Unchanged: FileChangeKind
 
 class FileChange:
     relative_path: str

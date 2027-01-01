@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import numpy as np
-
 from syncrag.embeddings import create_provider
 from syncrag.exceptions import ConfigurationError, ProviderNotInstalledError
 

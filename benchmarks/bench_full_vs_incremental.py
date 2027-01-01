@@ -7,14 +7,13 @@ import shutil
 import string
 import tempfile
 import time
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 from syncrag import Index
 from syncrag.embeddings.base import BaseEmbeddingProvider
-from collections.abc import Sequence
-
-import numpy as np
 
 RESULTS_DIR = Path(__file__).parent / "results"
 

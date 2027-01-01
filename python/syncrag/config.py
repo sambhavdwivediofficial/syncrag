@@ -58,7 +58,7 @@ class SyncragConfig:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "SyncragConfig":
+    def from_dict(cls, data: dict[str, Any]) -> SyncragConfig:
         chunking_data = data.get("chunking", {})
         embedding_data = data.get("embedding", {})
         return cls(
@@ -74,7 +74,7 @@ class SyncragConfig:
         config_path.write_text(json.dumps(self.to_dict(), indent=2, sort_keys=True))
 
     @classmethod
-    def load(cls, root: Path) -> "SyncragConfig":
+    def load(cls, root: Path) -> SyncragConfig:
         config_path = root / INDEX_DIRNAME / DEFAULT_CONFIG_FILENAME
         if not config_path.exists():
             return cls()
@@ -87,7 +87,7 @@ class SyncragConfig:
         return cls.from_dict(data)
 
     @classmethod
-    def load_or_create(cls, root: Path, **overrides: Any) -> "SyncragConfig":
+    def load_or_create(cls, root: Path, **overrides: Any) -> SyncragConfig:
         existing = cls.load(root)
         if overrides:
             merged = existing.to_dict()
