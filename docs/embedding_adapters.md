@@ -53,8 +53,7 @@ class MyProvider(BaseEmbeddingProvider):
     name = "my-provider-v1"
     dimension = 768
 
-    def embed(self, texts):
-        ...
+    def embed(self, texts): ...
 
     def embed_batched(self, texts):
         return self.embed(texts)
