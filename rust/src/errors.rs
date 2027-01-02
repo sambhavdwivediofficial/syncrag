@@ -19,6 +19,9 @@ pub enum CoreError {
     #[error("vector index error: {0}")]
     VectorIndex(#[from] heed::Error),
 
+    #[error("hannoy index error: {0}")]
+    HannoyIndex(#[from] hannoy::Error),
+
     #[error("invalid argument: {0}")]
     InvalidArgument(String),
 
@@ -40,6 +43,9 @@ impl From<CoreError> for PyErr {
             CoreError::Serde(e) => PyValueError::new_err(format!("serialization error: {e}")),
             CoreError::VectorIndex(e) => {
                 PyRuntimeError::new_err(format!("vector index error: {e}"))
+            }
+            CoreError::HannoyIndex(e) => {
+                PyRuntimeError::new_err(format!("hannoy index error: {e}"))
             }
             CoreError::InvalidArgument(msg) => PyValueError::new_err(msg),
             CoreError::CorruptIndex(msg) => {

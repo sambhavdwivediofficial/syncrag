@@ -21,11 +21,10 @@ impl HnswIndex {
     pub fn open(path: &Path, dimension: usize) -> CoreResult<Self> {
         std::fs::create_dir_all(path)?;
 
+        let mut env_builder = EnvOpenOptions::new().read_txn_without_tls();
+        env_builder.map_size(DEFAULT_MAP_SIZE).max_dbs(1);
         let env: Env<WithoutTls> = unsafe {
-            EnvOpenOptions::new()
-                .map_size(DEFAULT_MAP_SIZE)
-                .max_dbs(1)
-                .read_txn_without_tls()
+            env_builder
                 .open(path)
                 .map_err(|e| CoreError::CorruptIndex(format!("failed to open hnsw env: {e}")))?
         };
@@ -99,15 +98,18 @@ impl HnswIndex {
 
     pub fn delete(&self, item_id: u32) -> CoreResult<bool> {
         let dimension = self.dimension;
+        let mut existed_out: Option<bool> = None;
 
         let wtxn = self
             .env
             .write_txn()
             .map_err(|e| CoreError::CorruptIndex(format!("failed to open write txn: {e}")))?;
 
+        let existed_slot = &mut existed_out;
+
         let result = self.env.create_databases_and_commit(
             wtxn,
-            move |opener, wtxn| -> Result<CommitOrAbort<bool, CoreError>, CoreError> {
+            move |opener, wtxn| -> Result<CommitOrAbort<(), CoreError>, CoreError> {
                 let database: HannoyDatabase<'_, Cosine> = opener
                     .create_database(wtxn, None)
                     .map_err(|e| CoreError::CorruptIndex(format!("failed to open hnsw db: {e}")))?;
@@ -118,12 +120,14 @@ impl HnswIndex {
                     .del_item(wtxn, item_id)
                     .map_err(|e| CoreError::CorruptIndex(format!("failed to delete item: {e}")))?;
 
-                Ok(CommitOrAbort::Commit(existed))
+                *existed_slot = Some(existed);
+
+                Ok(CommitOrAbort::Commit(()))
             },
         );
 
         match result {
-            Ok(CommitOrAbort::Commit(existed)) => Ok(existed),
+            Ok(CommitOrAbort::Commit(())) => Ok(existed_out.unwrap_or(false)),
             Ok(CommitOrAbort::Abort(err)) => Err(err),
             Err(err) => Err(err),
         }
@@ -138,20 +142,24 @@ impl HnswIndex {
             )));
         }
 
+        let mut results_out: Vec<(u32, f32)> = Vec::new();
+
         let rtxn = self
             .env
             .read_txn()
             .map_err(|e| CoreError::CorruptIndex(format!("failed to open read txn: {e}")))?;
 
+        let results_slot = &mut results_out;
+
         let result = self.env.open_databases_and_commit(
             rtxn,
-            move |opener, rtxn| -> Result<CommitOrAbort<Vec<(u32, f32)>, CoreError>, CoreError> {
+            move |opener, rtxn| -> Result<CommitOrAbort<(), CoreError>, CoreError> {
                 let database: HannoyDatabase<'_, Cosine> = match opener
                     .open_database(rtxn, None)
                     .map_err(|e| CoreError::CorruptIndex(format!("failed to open hnsw db: {e}")))?
                 {
                     Some(database) => database,
-                    None => return Ok(CommitOrAbort::Commit(Vec::new())),
+                    None => return Ok(CommitOrAbort::Commit(())),
                 };
 
                 let reader: Reader<Cosine> = Reader::open(rtxn, 0, database).map_err(|e| {
@@ -164,18 +172,18 @@ impl HnswIndex {
                     .by_vector(rtxn, query_vector)
                     .map_err(|e| CoreError::CorruptIndex(format!("hnsw search failed: {e}")))?;
 
-                let results: Vec<(u32, f32)> = searched
+                *results_slot = searched
                     .into_nns()
                     .into_iter()
                     .map(|(item_id, distance)| (item_id, 1.0 - distance))
                     .collect();
 
-                Ok(CommitOrAbort::Commit(results))
+                Ok(CommitOrAbort::Commit(()))
             },
         );
 
         match result {
-            Ok(CommitOrAbort::Commit(results)) => Ok(results),
+            Ok(CommitOrAbort::Commit(())) => Ok(results_out),
             Ok(CommitOrAbort::Abort(err)) => Err(err),
             Err(err) => Err(err),
         }
