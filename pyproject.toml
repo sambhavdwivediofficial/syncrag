@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "syncrag"
-version = "1.0.0"
+version = "1.1.0"
 description = "Incremental RAG indexing: re-embed only what changed."
 readme = "README.md"
 requires-python = ">=3.10"
