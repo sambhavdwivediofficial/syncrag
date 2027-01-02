@@ -16,6 +16,9 @@ pub enum CoreError {
     #[error("serialization error: {0}")]
     Serde(#[from] serde_json::Error),
 
+    #[error("vector index error: {0}")]
+    VectorIndex(#[from] heed::Error),
+
     #[error("invalid argument: {0}")]
     InvalidArgument(String),
 
@@ -35,6 +38,9 @@ impl From<CoreError> for PyErr {
             CoreError::Sqlite(e) => PyRuntimeError::new_err(format!("index store error: {e}")),
             CoreError::Walk(e) => PyIOError::new_err(format!("directory walk error: {e}")),
             CoreError::Serde(e) => PyValueError::new_err(format!("serialization error: {e}")),
+            CoreError::VectorIndex(e) => {
+                PyRuntimeError::new_err(format!("vector index error: {e}"))
+            }
             CoreError::InvalidArgument(msg) => PyValueError::new_err(msg),
             CoreError::CorruptIndex(msg) => {
                 PyRuntimeError::new_err(format!("corrupt index: {msg}"))

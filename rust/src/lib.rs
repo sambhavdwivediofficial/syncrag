@@ -3,6 +3,7 @@ pub mod diff;
 pub mod errors;
 pub mod hasher;
 pub mod store;
+pub mod vectorindex;
 pub mod walker;
 
 use chunker::{chunk_content, Chunk, ChunkerConfig};
@@ -12,10 +13,37 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use pyo3::PyErr;
+use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 use store::atomic;
 use store::IndexStore;
+use vectorindex::HnswIndex;
 use walker::{read_file_bytes, walk_directory, FileEntry};
+
+static HNSW_REGISTRY: once_cell::sync::Lazy<Mutex<HashMap<String, Arc<HnswIndex>>>> =
+    once_cell::sync::Lazy::new(|| Mutex::new(HashMap::new()));
+
+fn hnsw_item_id(content_hash: &str) -> u32 {
+    let digest = blake3::hash(content_hash.as_bytes());
+    let bytes = digest.as_bytes();
+    u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])
+}
+
+fn hnsw_dir(root: &str) -> PathBuf {
+    PathBuf::from(root).join(".syncrag").join("hnsw")
+}
+
+fn get_or_open_hnsw(root: &str, dimension: usize) -> PyResult<Arc<HnswIndex>> {
+    let mut registry = HNSW_REGISTRY.lock().unwrap();
+    if let Some(existing) = registry.get(root) {
+        return Ok(Arc::clone(existing));
+    }
+    let index =
+        Arc::new(HnswIndex::open(&hnsw_dir(root), dimension).map_err(|e: CoreError| PyErr::from(e))?);
+    registry.insert(root.to_string(), Arc::clone(&index));
+    Ok(index)
+}
 
 #[pyclass(name = "FileChangeKind", eq, eq_int)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -230,6 +258,35 @@ fn hash_hex(data: &Bound<'_, PyBytes>) -> String {
     hasher::hash_hex(data.as_bytes())
 }
 
+#[pyfunction]
+fn hnsw_upsert(root: String, content_hash: String, vector: Vec<f32>) -> PyResult<()> {
+    let dimension = vector.len();
+    let index = get_or_open_hnsw(&root, dimension)?;
+    let item_id = hnsw_item_id(&content_hash);
+    index.upsert(item_id, &vector).map_err(|e: CoreError| PyErr::from(e))
+}
+
+#[pyfunction]
+fn hnsw_delete(root: String, content_hash: String, dimension: usize) -> PyResult<bool> {
+    let index = get_or_open_hnsw(&root, dimension)?;
+    let item_id = hnsw_item_id(&content_hash);
+    index.delete(item_id).map_err(|e: CoreError| PyErr::from(e))
+}
+
+#[pyfunction]
+fn hnsw_search(root: String, query_vector: Vec<f32>, top_k: usize) -> PyResult<Vec<(u32, f32)>> {
+    let dimension = query_vector.len();
+    let index = get_or_open_hnsw(&root, dimension)?;
+    index
+        .search(&query_vector, top_k)
+        .map_err(|e: CoreError| PyErr::from(e))
+}
+
+#[pyfunction]
+fn hnsw_item_id_for_hash(content_hash: String) -> PyResult<u32> {
+    Ok(hnsw_item_id(&content_hash))
+}
+
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyFileChangeKind>()?;
@@ -247,6 +304,10 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(store_chunk_embedding, m)?)?;
     m.add_function(wrap_pyfunction!(diff_chunk_hashes, m)?)?;
     m.add_function(wrap_pyfunction!(hash_hex, m)?)?;
+    m.add_function(wrap_pyfunction!(hnsw_upsert, m)?)?;
+    m.add_function(wrap_pyfunction!(hnsw_delete, m)?)?;
+    m.add_function(wrap_pyfunction!(hnsw_search, m)?)?;
+    m.add_function(wrap_pyfunction!(hnsw_item_id_for_hash, m)?)?;
 
     m.add("CoreError", m.py().get_type::<PyValueError>())?;
 

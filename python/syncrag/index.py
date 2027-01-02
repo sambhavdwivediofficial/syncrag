@@ -17,6 +17,8 @@ from syncrag.exceptions import (
     InvalidRootError,
 )
 from syncrag.query import QueryResult, run_query
+from syncrag.vectorstore.base import BaseVectorStore
+from syncrag.vectorstore.hnsw import HnswVectorStore
 from syncrag.vectorstore.local import LocalSqliteVectorStore
 
 
@@ -58,10 +60,7 @@ class Index:
         self._embedding_provider = self._resolve_embedding_provider(
             embedding_provider, embedding_kwargs
         )
-        self._vector_store = LocalSqliteVectorStore(
-            db_path=self.root / INDEX_DIRNAME / "vectors.db",
-            dimension=self._embedding_provider.dimension,
-        )
+        self._vector_store = self._create_vector_store()
         self._text_cache: dict[str, str] = {}
 
     def _validate_root(self) -> None:
@@ -85,6 +84,17 @@ class Index:
             resolved_kwargs["model"] = self.config.embedding.model
 
         return create_provider(provider_name, **resolved_kwargs)
+
+    def _create_vector_store(self) -> BaseVectorStore:
+        if self.config.vector_store == "hnsw":
+            return HnswVectorStore(
+                db_path=self.root / INDEX_DIRNAME / "hnsw_items.db",
+                dimension=self._embedding_provider.dimension,
+            )
+        return LocalSqliteVectorStore(
+            db_path=self.root / INDEX_DIRNAME / "vectors.db",
+            dimension=self._embedding_provider.dimension,
+        )
 
     def sync(self) -> SyncStats:
         with self._lock:
@@ -211,15 +221,37 @@ class Index:
         raw = data[chunk.offset : chunk.offset + chunk.length]
         return raw.decode("utf-8", errors="replace")
 
-    def query(self, text: str, top_k: int | None = None) -> list[QueryResult]:
+    def query(
+        self,
+        text: str,
+        top_k: int | None = None,
+        file_types: list[str] | None = None,
+        path: str | None = None,
+    ) -> list[QueryResult]:
         effective_top_k = top_k or self.config.top_k
         query_vector = self._embedding_provider.embed([text])[0]
-        matches = self._vector_store.search(query_vector, effective_top_k)
-        return run_query(
+
+        fetch_k = effective_top_k
+        if file_types or path:
+            fetch_k = max(effective_top_k * 5, effective_top_k)
+
+        matches = self._vector_store.search(query_vector, fetch_k)
+        results = run_query(
             root=self.root,
             matches=matches,
             db_path=self.root / INDEX_DIRNAME / "index.db",
         )
+
+        if file_types:
+            normalized_types = {ext.lower() for ext in file_types}
+            results = [
+                result for result in results if Path(result.path).suffix.lower() in normalized_types
+            ]
+
+        if path:
+            results = [result for result in results if path in result.path]
+
+        return results[:effective_top_k]
 
     def stats(self) -> dict[str, int]:
         db_path = self.root / INDEX_DIRNAME / "index.db"

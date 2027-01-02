@@ -1,8 +1,8 @@
 use std::path::Path;
 
-use heed::EnvOpenOptions;
 use hannoy::distances::Cosine;
 use hannoy::{Database as HannoyDatabase, Reader, Writer};
+use heed::{CommitOrAbort, Env, EnvOpenOptions, WithoutTls};
 use rand::rngs::StdRng;
 use rand::SeedableRng;
 
@@ -13,8 +13,7 @@ const DEFAULT_EF_CONSTRUCTION: usize = 100;
 const DEFAULT_EF_SEARCH: usize = 64;
 
 pub struct HnswIndex {
-    env: heed::Env,
-    database: HannoyDatabase<Cosine>,
+    env: Env<WithoutTls>,
     dimension: usize,
 }
 
@@ -22,28 +21,29 @@ impl HnswIndex {
     pub fn open(path: &Path, dimension: usize) -> CoreResult<Self> {
         std::fs::create_dir_all(path)?;
 
-        let env = unsafe {
+        let env: Env<WithoutTls> = unsafe {
             EnvOpenOptions::new()
                 .map_size(DEFAULT_MAP_SIZE)
                 .max_dbs(1)
+                .read_txn_without_tls()
                 .open(path)
                 .map_err(|e| CoreError::CorruptIndex(format!("failed to open hnsw env: {e}")))?
         };
 
-        let mut wtxn = env
+        let wtxn = env
             .write_txn()
             .map_err(|e| CoreError::CorruptIndex(format!("failed to open write txn: {e}")))?;
-        let database: HannoyDatabase<Cosine> = env
-            .create_database(&mut wtxn, None)
-            .map_err(|e| CoreError::CorruptIndex(format!("failed to create hnsw db: {e}")))?;
-        wtxn.commit()
-            .map_err(|e| CoreError::CorruptIndex(format!("failed to commit hnsw db: {e}")))?;
 
-        Ok(Self {
-            env,
-            database,
-            dimension,
-        })
+        env.create_databases_and_commit(
+            wtxn,
+            |opener, wtxn| -> Result<CommitOrAbort<(), heed::Error>, heed::Error> {
+                let _db: HannoyDatabase<'_, Cosine> = opener.create_database(wtxn, None)?;
+                Ok(CommitOrAbort::Commit(()))
+            },
+        )
+        .map_err(|e: heed::Error| CoreError::CorruptIndex(format!("failed to create hnsw db: {e}")))?;
+
+        Ok(Self { env, dimension })
     }
 
     pub fn upsert(&self, item_id: u32, vector: &[f32]) -> CoreResult<()> {
@@ -55,50 +55,78 @@ impl HnswIndex {
             )));
         }
 
-        let writer: Writer<Cosine> = Writer::new(self.database, 0, self.dimension);
+        let dimension = self.dimension;
 
-        let mut wtxn = self
+        let wtxn = self
             .env
             .write_txn()
             .map_err(|e| CoreError::CorruptIndex(format!("failed to open write txn: {e}")))?;
 
-        writer
-            .del_item(&mut wtxn, item_id)
-            .map_err(|e| CoreError::CorruptIndex(format!("failed to clear stale item: {e}")))?;
+        let result = self.env.create_databases_and_commit(
+            wtxn,
+            move |opener, wtxn| -> Result<CommitOrAbort<(), CoreError>, CoreError> {
+                let database: HannoyDatabase<'_, Cosine> = opener
+                    .create_database(wtxn, None)
+                    .map_err(|e| CoreError::CorruptIndex(format!("failed to open hnsw db: {e}")))?;
 
-        writer
-            .add_item(&mut wtxn, item_id, vector)
-            .map_err(|e| CoreError::CorruptIndex(format!("failed to add item: {e}")))?;
+                let writer: Writer<Cosine> = Writer::new(database, 0, dimension);
 
-        let mut rng = StdRng::seed_from_u64(item_id as u64);
-        writer
-            .builder(&mut rng)
-            .ef_construction(DEFAULT_EF_CONSTRUCTION)
-            .build::<16, 32>(&mut wtxn)
-            .map_err(|e| CoreError::CorruptIndex(format!("failed to build hnsw graph: {e}")))?;
+                writer
+                    .del_item(wtxn, item_id)
+                    .map_err(|e| CoreError::CorruptIndex(format!("failed to clear stale item: {e}")))?;
 
-        wtxn.commit()
-            .map_err(|e| CoreError::CorruptIndex(format!("failed to commit upsert: {e}")))?;
+                writer
+                    .add_item(wtxn, item_id, vector)
+                    .map_err(|e| CoreError::CorruptIndex(format!("failed to add item: {e}")))?;
 
-        Ok(())
+                let mut rng = StdRng::seed_from_u64(item_id as u64);
+                writer
+                    .builder(&mut rng)
+                    .ef_construction(DEFAULT_EF_CONSTRUCTION)
+                    .build::<16, 32>(wtxn)
+                    .map_err(|e| CoreError::CorruptIndex(format!("failed to build hnsw graph: {e}")))?;
+
+                Ok(CommitOrAbort::Commit(()))
+            },
+        );
+
+        match result {
+            Ok(CommitOrAbort::Commit(())) => Ok(()),
+            Ok(CommitOrAbort::Abort(err)) => Err(err),
+            Err(err) => Err(err),
+        }
     }
 
     pub fn delete(&self, item_id: u32) -> CoreResult<bool> {
-        let writer: Writer<Cosine> = Writer::new(self.database, 0, self.dimension);
+        let dimension = self.dimension;
 
-        let mut wtxn = self
+        let wtxn = self
             .env
             .write_txn()
             .map_err(|e| CoreError::CorruptIndex(format!("failed to open write txn: {e}")))?;
 
-        let existed = writer
-            .del_item(&mut wtxn, item_id)
-            .map_err(|e| CoreError::CorruptIndex(format!("failed to delete item: {e}")))?;
+        let result = self.env.create_databases_and_commit(
+            wtxn,
+            move |opener, wtxn| -> Result<CommitOrAbort<bool, CoreError>, CoreError> {
+                let database: HannoyDatabase<'_, Cosine> = opener
+                    .create_database(wtxn, None)
+                    .map_err(|e| CoreError::CorruptIndex(format!("failed to open hnsw db: {e}")))?;
 
-        wtxn.commit()
-            .map_err(|e| CoreError::CorruptIndex(format!("failed to commit delete: {e}")))?;
+                let writer: Writer<Cosine> = Writer::new(database, 0, dimension);
 
-        Ok(existed)
+                let existed = writer
+                    .del_item(wtxn, item_id)
+                    .map_err(|e| CoreError::CorruptIndex(format!("failed to delete item: {e}")))?;
+
+                Ok(CommitOrAbort::Commit(existed))
+            },
+        );
+
+        match result {
+            Ok(CommitOrAbort::Commit(existed)) => Ok(existed),
+            Ok(CommitOrAbort::Abort(err)) => Err(err),
+            Err(err) => Err(err),
+        }
     }
 
     pub fn search(&self, query_vector: &[f32], top_k: usize) -> CoreResult<Vec<(u32, f32)>> {
@@ -115,18 +143,41 @@ impl HnswIndex {
             .read_txn()
             .map_err(|e| CoreError::CorruptIndex(format!("failed to open read txn: {e}")))?;
 
-        let reader: Reader<Cosine> = Reader::open(&rtxn, 0, self.database)
-            .map_err(|e| CoreError::CorruptIndex(format!("failed to open hnsw reader: {e}")))?;
+        let result = self.env.open_databases_and_commit(
+            rtxn,
+            move |opener, rtxn| -> Result<CommitOrAbort<Vec<(u32, f32)>, CoreError>, CoreError> {
+                let database: HannoyDatabase<'_, Cosine> = match opener
+                    .open_database(rtxn, None)
+                    .map_err(|e| CoreError::CorruptIndex(format!("failed to open hnsw db: {e}")))?
+                {
+                    Some(database) => database,
+                    None => return Ok(CommitOrAbort::Commit(Vec::new())),
+                };
 
-        let results = reader
-            .nns(top_k)
-            .ef_search(DEFAULT_EF_SEARCH.max(top_k))
-            .by_vector(&rtxn, query_vector)
-            .map_err(|e| CoreError::CorruptIndex(format!("hnsw search failed: {e}")))?;
+                let reader: Reader<Cosine> = Reader::open(rtxn, 0, database).map_err(|e| {
+                    CoreError::CorruptIndex(format!("failed to open hnsw reader: {e}"))
+                })?;
 
-        Ok(results
-            .into_iter()
-            .map(|(item_id, distance)| (item_id, 1.0 - distance))
-            .collect())
+                let searched = reader
+                    .nns(top_k)
+                    .ef_search(DEFAULT_EF_SEARCH.max(top_k))
+                    .by_vector(rtxn, query_vector)
+                    .map_err(|e| CoreError::CorruptIndex(format!("hnsw search failed: {e}")))?;
+
+                let results: Vec<(u32, f32)> = searched
+                    .into_nns()
+                    .into_iter()
+                    .map(|(item_id, distance)| (item_id, 1.0 - distance))
+                    .collect();
+
+                Ok(CommitOrAbort::Commit(results))
+            },
+        );
+
+        match result {
+            Ok(CommitOrAbort::Commit(results)) => Ok(results),
+            Ok(CommitOrAbort::Abort(err)) => Err(err),
+            Err(err) => Err(err),
+        }
     }
 }
